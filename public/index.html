@@ -3,262 +3,440 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SplitShare — Roommate Expense Splitter</title>
+  <title>SplitShare — Split Bills Like PhonePe</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-  <div class="max-w-xl mx-auto px-4 py-8">
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+  <div class="max-w-md mx-auto px-4 py-8">
+    <!-- Header -->
     <header class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">SplitShare</h1>
-        <p class="text-sm text-slate-500">Split roommate & trip expenses instantly—no sign-up required</p>
+        <h1 class="text-2xl font-extrabold text-purple-800 tracking-tight">SplitShare</h1>
+        <p class="text-xs text-slate-500">Simple & instant bill splitting</p>
       </div>
-      <button id="homeBtn" onclick="goHome()" class="hidden text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-medium">
-        ← Switch Group
+      <button id="homeBtn" onclick="goHome()"
+        class="hidden text-xs bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-xl font-semibold shadow-sm">
+        ← All Groups
       </button>
     </header>
 
-    <div id="errorBox" class="hidden mb-4 p-3 rounded-lg bg-red-100 text-red-700 text-sm font-medium"></div>
+    <!-- Notification Banner -->
+    <div id="toastBox" class="hidden mb-4 p-3 rounded-xl text-sm font-medium"></div>
 
-    <div id="landingView" class="space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-semibold text-slate-800 mb-3">Open Existing Group</h2>
-        <div class="flex gap-2">
-          <input id="joinCodeInput" type="text" maxlength="10" placeholder="Enter Group Code (e.g. A4F91C)"
-            class="flex-1 uppercase border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600" />
-          <button onclick="joinGroup()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium">
-            Open
-          </button>
+    <!-- =========================================================
+         SCREEN 1: CREATE GROUP & ADD MEMBERS
+    ========================================================== -->
+    <div id="screen1" class="space-y-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Create New Group</h2>
+          <span class="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">Step 1</span>
         </div>
-      </div>
 
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-semibold text-slate-800 mb-3">Create New Group</h2>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Group Name</label>
-            <input id="groupNameInput" type="text" placeholder="e.g. Flat 302 or Goa Trip"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Roommate Names (comma separated)</label>
-            <input id="membersInput" type="text" placeholder="e.g. Rahul, Amit, Sneha, Rohan"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600" />
-          </div>
-          <button onclick="createGroup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-semibold">
-            Create Group & Get Share Link
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div id="groupView" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
         <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-            Code: <span id="displayCode"></span>
-          </span>
-          <h2 id="displayGroupName" class="text-xl font-bold text-slate-900 mt-1"></h2>
-          <p class="text-xs text-slate-500 mt-0.5">Total Expenses: ₹<span id="displayTotal">0</span></p>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Group Name</label>
+          <input id="groupNameInput" type="text" placeholder="e.g. PG Roommates, Goa Trip"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-600" />
         </div>
-        <button onclick="copyShareLink()" id="copyBtn" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-lg text-xs font-semibold">
-          Copy Invite Link
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Add Members (Min 2)</label>
+          <div class="flex gap-2">
+            <input id="newMemberInput" type="text" placeholder="Enter name (e.g. Rahul)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); addDraftMember();}"
+              class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-purple-600" />
+            <button type="button" onclick="addDraftMember()"
+              class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold">
+              + Add
+            </button>
+          </div>
+          <div id="draftMembersList" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+
+        <button onclick="createGroup()"
+          class="w-full bg-purple-700 hover:bg-purple-800 text-white py-3 rounded-xl text-sm font-bold shadow-sm transition">
+          Create Group →
         </button>
       </div>
 
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h3 class="font-semibold text-slate-800 mb-3">Settle Up Balances</h3>
-        <div id="settlementsList" class="space-y-2 text-sm"></div>
+      <!-- Saved Groups List -->
+      <div id="savedGroupsCard" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Your Groups</h3>
+        <div id="savedGroupsList" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 2: GROUP OPEN -> SPLIT EXPENSE OPTION ONLY
+    ========================================================== -->
+    <div id="screen2" class="hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded">
+            Code: <span id="displayCode"></span>
+          </span>
+          <h2 id="displayGroupName" class="text-xl font-bold text-slate-900 mt-1.5"></h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            <span id="displayMemberCount">0</span> Members • Total Spend: ₹<span id="displayTotal">0.00</span>
+          </p>
+        </div>
       </div>
 
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h3 class="font-semibold text-slate-800 mb-3">Add New Expense</h3>
-        <div class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Paid By</label>
-              <select id="paidBySelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Amount (₹)</label>
-              <input id="amountInput" type="number" step="0.01" placeholder="250"
-                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Description</label>
-            <input id="descInput" type="text" placeholder="e.g. Groceries, Wi-Fi Bill, Dinner"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Split Between</label>
-            <div id="splitCheckboxes" class="flex flex-wrap gap-2 mt-1"></div>
-          </div>
-          <button onclick="addExpense()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-semibold">
-            + Add Expense
+      <!-- Primary Split Expense Button -->
+      <button onclick="goToScreen3()"
+        class="w-full bg-purple-700 hover:bg-purple-800 text-white py-4 rounded-2xl text-base font-bold shadow-md flex items-center justify-center gap-2 transition">
+        <span>+ Split Expense</span>
+      </button>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 3: TOTAL AMOUNT, PAID BY WHOM & PROCEED
+    ========================================================== -->
+    <div id="screen3" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <button onclick="showScreen('screen2')" class="text-xs font-semibold text-slate-500 hover:text-slate-900">
+          ← Back
+        </button>
+        <span class="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">Step 2 of 3</span>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Enter Bill Details</h2>
+        <p class="text-xs text-slate-500">Enter total amount and select who paid</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Amount (₹)</label>
+        <input id="amountInput" type="number" step="0.01" placeholder="0.00"
+          class="w-full border-2 border-slate-200 focus:border-purple-600 rounded-xl px-4 py-3 text-2xl font-bold text-slate-900 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Paid By Whom</label>
+        <select id="paidBySelect"
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-purple-600"></select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Description (Optional)</label>
+        <input id="descInput" type="text" placeholder="e.g. Dinner, Rent, Groceries"
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-600" />
+      </div>
+
+      <button onclick="goToScreen4()"
+        class="w-full bg-purple-700 hover:bg-purple-800 text-white py-3.5 rounded-xl text-sm font-bold shadow-sm transition">
+        Proceed →
+      </button>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 4: SELECT MEMBERS, ADD EXTRA MEMBER & CONFIRM
+    ========================================================== -->
+    <div id="screen4" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <button onclick="showScreen('screen3')" class="text-xs font-semibold text-slate-500 hover:text-slate-900">
+          ← Edit Amount
+        </button>
+        <span class="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">Step 3 of 3</span>
+      </div>
+
+      <!-- Summary Banner -->
+      <div class="bg-purple-50 border border-purple-100 p-3.5 rounded-xl flex items-center justify-between">
+        <div>
+          <p class="text-xs text-purple-700 font-semibold" id="summaryDesc">Shared Expense</p>
+          <p class="text-xs text-slate-600 mt-0.5">Paid by <strong id="summaryPaidBy"></strong></p>
+        </div>
+        <p class="text-lg font-extrabold text-purple-900">₹<span id="summaryAmount">0.00</span></p>
+      </div>
+
+      <!-- Members Selection -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold text-slate-700">Select Members Included in Split</label>
+          <button type="button" onclick="selectAllMembers()" class="text-xs text-purple-700 font-semibold hover:underline">
+            Select All
+          </button>
+        </div>
+        <div id="splitMemberRows" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+      </div>
+
+      <!-- Add Extra Member Option -->
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Add Extra Member to Split</label>
+        <div class="flex gap-2">
+          <input id="extraMemberInput" type="text" placeholder="Enter new member name"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); addExtraMember();}"
+            class="flex-1 border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-purple-600" />
+          <button type="button" onclick="addExtraMember()"
+            class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
+            + Add Member
           </button>
         </div>
       </div>
 
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h3 class="font-semibold text-slate-800 mb-3">Recent Expenses</h3>
-        <div id="expensesList" class="divide-y divide-slate-100 text-sm"></div>
-      </div>
+      <!-- Confirm Button -->
+      <button onclick="confirmSplit()"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl text-sm font-bold shadow-sm transition">
+        Confirm to Split ✓
+      </button>
     </div>
   </div>
 
   <script>
+    let groups = JSON.parse(localStorage.getItem('splitshare_groups') || '{}');
     let currentCode = null;
+    let draftMembers = [];
 
-    function showError(msg) {
-      const box = document.getElementById('errorBox');
-      if (!msg) {
-        box.classList.add('hidden');
+    function saveToStorage() {
+      localStorage.setItem('splitshare_groups', JSON.stringify(groups));
+    }
+
+    function showToast(msg, isError = true) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = isError
+        ? 'mb-4 p-3 rounded-xl bg-red-100 text-red-700 text-sm font-medium'
+        : 'mb-4 p-3 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-medium';
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    function showScreen(screenId) {
+      ['screen1', 'screen2', 'screen3', 'screen4'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      document.getElementById('homeBtn').classList.toggle('hidden', screenId === 'screen1');
+    }
+
+    // --- SCREEN 1 FUNCTIONS ---
+    function addDraftMember() {
+      const input = document.getElementById('newMemberInput');
+      const name = input.value.trim();
+      if (!name) return showToast('Please enter a member name.');
+      if (draftMembers.some(m => m.toLowerCase() === name.toLowerCase())) {
+        return showToast('Member already added.');
+      }
+      draftMembers.push(name);
+      input.value = '';
+      renderDraftMembers();
+    }
+
+    function removeDraftMember(idx) {
+      draftMembers.splice(idx, 1);
+      renderDraftMembers();
+    }
+
+    function renderDraftMembers() {
+      const list = document.getElementById('draftMembersList');
+      if (draftMembers.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400">No members added yet.</p>';
         return;
       }
-      box.textContent = msg;
-      box.classList.remove('hidden');
-      setTimeout(() => box.classList.add('hidden'), 4000);
+      list.innerHTML = draftMembers.map((m, i) => `
+        <span class="inline-flex items-center gap-1.5 bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 rounded-full text-xs font-semibold">
+          ${m}
+          <button type="button" onclick="removeDraftMember(${i})" class="text-purple-500 hover:text-purple-900 font-bold">×</button>
+        </span>
+      `).join('');
     }
 
-    async function createGroup() {
-      const name = document.getElementById('groupNameInput').value;
-      const membersRaw = document.getElementById('membersInput').value;
-      const members = membersRaw.split(',').map(s => s.trim()).filter(Boolean);
-
-      try {
-        const res = await fetch('/api/groups', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, members })
-        });
-        const data = await res.json();
-        if (!res.ok) return showError(data.error);
-        loadGroup(data.group_code);
-      } catch (e) {
-        showError('Unable to connect to the server.');
+    function renderSavedGroups() {
+      const codes = Object.keys(groups);
+      const card = document.getElementById('savedGroupsCard');
+      const list = document.getElementById('savedGroupsList');
+      if (codes.length === 0) {
+        card.classList.add('hidden');
+        return;
       }
+      card.classList.remove('hidden');
+      list.innerHTML = codes.map(code => {
+        const g = groups[code];
+        return `
+          <div onclick="openGroup('${code}')"
+            class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/40 cursor-pointer transition">
+            <div>
+              <p class="font-bold text-slate-800 text-sm">${g.name}</p>
+              <p class="text-xs text-slate-500">${g.members.length} members • Code: ${code}</p>
+            </div>
+            <span class="text-xs font-bold text-purple-700">Open →</span>
+          </div>
+        `;
+      }).join('');
     }
 
-    function joinGroup() {
-      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (!code) return showError('Please enter a group code.');
-      loadGroup(code);
-    }
-
-    async function loadGroup(code) {
-      try {
-        const res = await fetch(`/api/groups/${code}`);
-        const data = await res.json();
-        if (!res.ok) return showError(data.error);
-
-        currentCode = data.group.group_code;
-        window.history.replaceState({}, '', `?code=${currentCode}`);
-
-        document.getElementById('landingView').classList.add('hidden');
-        document.getElementById('groupView').classList.remove('hidden');
-        document.getElementById('homeBtn').classList.remove('hidden');
-
-        document.getElementById('displayCode').textContent = currentCode;
-        document.getElementById('displayGroupName').textContent = data.group.name;
-        document.getElementById('displayTotal').textContent = data.totalSpent;
-
-        const paidBySelect = document.getElementById('paidBySelect');
-        const splitCheckboxes = document.getElementById('splitCheckboxes');
-        paidBySelect.innerHTML = '';
-        splitCheckboxes.innerHTML = '';
-
-        data.members.forEach(m => {
-          paidBySelect.innerHTML += `<option value="${m.id}">${m.name}</option>`;
-          splitCheckboxes.innerHTML += `
-            <label class="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-              <input type="checkbox" value="${m.id}" checked class="split-member-cb accent-emerald-600" />
-              ${m.name}
-            </label>
-          `;
-        });
-
-        const sList = document.getElementById('settlementsList');
-        if (data.settlements.length === 0) {
-          sList.innerHTML = '<p class="text-slate-400">All settled up! No pending payments.</p>';
-        } else {
-          sList.innerHTML = data.settlements.map(s => `
-            <div class="flex items-center justify-between bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
-              <span><strong>${s.from}</strong> owes <strong>${s.to}</strong></span>
-              <span class="font-bold text-amber-900">₹${s.amount}</span>
-            </div>
-          `).join('');
-        }
-
-        const eList = document.getElementById('expensesList');
-        if (data.expenses.length === 0) {
-          eList.innerHTML = '<p class="text-slate-400 py-2">No expenses added yet.</p>';
-        } else {
-          eList.innerHTML = data.expenses.map(e => `
-            <div class="py-3 flex items-center justify-between">
-              <div>
-                <p class="font-medium text-slate-800">${e.description}</p>
-                <p class="text-xs text-slate-500">Paid by ${e.paid_by_name} • ${new Date(e.created_at).toLocaleDateString('en-IN')}</p>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="font-semibold text-slate-900">₹${parseFloat(e.amount).toFixed(2)}</span>
-                <button onclick="deleteExpense(${e.id})" class="text-xs text-red-500 hover:underline">Delete</button>
-              </div>
-            </div>
-          `).join('');
-        }
-      } catch (e) {
-        showError('Failed to load group details.');
+    function createGroup() {
+      const name = document.getElementById('groupNameInput').value.trim();
+      const pending = document.getElementById('newMemberInput').value.trim();
+      if (pending && !draftMembers.some(m => m.toLowerCase() === pending.toLowerCase())) {
+        draftMembers.push(pending);
+        document.getElementById('newMemberInput').value = '';
+        renderDraftMembers();
       }
+
+      if (!name) return showToast('Please enter a group name.');
+      if (draftMembers.length < 2) return showToast('Please add at least 2 members.');
+
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      groups[code] = {
+        code,
+        name,
+        members: [...draftMembers],
+        expenses: []
+      };
+      saveToStorage();
+
+      draftMembers = [];
+      document.getElementById('groupNameInput').value = '';
+      renderDraftMembers();
+      renderSavedGroups();
+      openGroup(code);
     }
 
-    async function addExpense() {
-      const paid_by = parseInt(document.getElementById('paidBySelect').value);
+    // --- SCREEN 2 FUNCTIONS ---
+    function openGroup(code) {
+      const g = groups[code];
+      if (!g) return;
+      currentCode = code;
+
+      document.getElementById('displayCode').textContent = g.code;
+      document.getElementById('displayGroupName').textContent = g.name;
+      document.getElementById('displayMemberCount').textContent = g.members.length;
+
+      const total = g.expenses.reduce((sum, e) => sum + e.amount, 0);
+      document.getElementById('displayTotal').textContent = total.toFixed(2);
+
+      showScreen('screen2');
+    }
+
+    // --- SCREEN 3 FUNCTIONS ---
+    function goToScreen3() {
+      const g = groups[currentCode];
+      document.getElementById('amountInput').value = '';
+      document.getElementById('descInput').value = '';
+      document.getElementById('paidBySelect').innerHTML = g.members
+        .map(m => `<option value="${m}">${m}</option>`)
+        .join('');
+      showScreen('screen3');
+    }
+
+    function goToScreen4() {
       const amount = parseFloat(document.getElementById('amountInput').value);
-      const description = document.getElementById('descInput').value;
-      const split_between = Array.from(document.querySelectorAll('.split-member-cb:checked')).map(cb => parseInt(cb.value));
-
-      try {
-        const res = await fetch(`/api/groups/${currentCode}/expenses`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paid_by, amount, description, split_between })
-        });
-        const data = await res.json();
-        if (!res.ok) return showError(data.error);
-
-        document.getElementById('amountInput').value = '';
-        document.getElementById('descInput').value = '';
-        loadGroup(currentCode);
-      } catch (e) {
-        showError('Failed to add expense.');
+      if (!amount || amount <= 0) {
+        return showToast('Please enter a valid total amount.');
       }
+
+      const paidBy = document.getElementById('paidBySelect').value;
+      const desc = document.getElementById('descInput').value.trim() || 'Shared Bill';
+
+      document.getElementById('summaryAmount').textContent = amount.toFixed(2);
+      document.getElementById('summaryPaidBy').textContent = paidBy;
+      document.getElementById('summaryDesc').textContent = desc;
+
+      renderSplitCheckboxes(false);
+      showScreen('screen4');
     }
 
-    async function deleteExpense(id) {
-      await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
-      loadGroup(currentCode);
+    // --- SCREEN 4 FUNCTIONS ---
+    function renderSplitCheckboxes(preserveSelection = false) {
+      const g = groups[currentCode];
+      const container = document.getElementById('splitMemberRows');
+      const prevChecked = new Set(
+        Array.from(document.querySelectorAll('.split-member-cb:checked')).map(cb => cb.value)
+      );
+
+      container.innerHTML = g.members.map((m, idx) => {
+        const checked = preserveSelection
+          ? prevChecked.has(m) || idx === g.members.length - 1
+          : true;
+
+        return `
+          <label class="flex items-center justify-between px-3.5 py-3 bg-white hover:bg-slate-50 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" value="${m}" ${checked ? 'checked' : ''} onchange="updateLiveShares()"
+                class="split-member-cb w-4 h-4 accent-purple-700 rounded" />
+              <span class="text-sm font-semibold text-slate-800">${m}</span>
+            </div>
+            <span id="share-${idx}" class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">₹0.00</span>
+          </label>
+        `;
+      }).join('');
+
+      updateLiveShares();
     }
 
-    function copyShareLink() {
-      navigator.clipboard.writeText(window.location.href);
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = 'Copied!';
-      setTimeout(() => (btn.textContent = 'Copy Invite Link'), 2000);
+    function selectAllMembers() {
+      document.querySelectorAll('.split-member-cb').forEach(cb => (cb.checked = true));
+      updateLiveShares();
+    }
+
+    function updateLiveShares() {
+      const total = parseFloat(document.getElementById('amountInput').value) || 0;
+      const checkboxes = Array.from(document.querySelectorAll('.split-member-cb'));
+      const count = checkboxes.filter(cb => cb.checked).length;
+      const perPerson = count > 0 ? (total / count).toFixed(2) : '0.00';
+
+      checkboxes.forEach((cb, idx) => {
+        const badge = document.getElementById(`share-${idx}`);
+        if (badge) {
+          badge.textContent = cb.checked ? `₹${perPerson}` : '₹0.00';
+          badge.className = cb.checked
+            ? 'text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg'
+            : 'text-xs font-medium text-slate-400 px-2.5 py-1';
+        }
+      });
+    }
+
+    function addExtraMember() {
+      const input = document.getElementById('extraMemberInput');
+      const name = input.value.trim();
+      if (!name) return showToast('Please enter a name for the extra member.');
+
+      const g = groups[currentCode];
+      if (g.members.some(m => m.toLowerCase() === name.toLowerCase())) {
+        return showToast('Member already exists in this group.');
+      }
+
+      g.members.push(name);
+      saveToStorage();
+
+      document.getElementById('paidBySelect').innerHTML += `<option value="${name}">${name}</option>`;
+
+      renderSplitCheckboxes(true);
+      input.value = '';
+      showToast(`${name} added to group & split!`, false);
+    }
+
+    function confirmSplit() {
+      const amount = parseFloat(document.getElementById('amountInput').value);
+      const paidBy = document.getElementById('paidBySelect').value;
+      const description = document.getElementById('descInput').value.trim() || 'Shared Bill';
+      const splitBetween = Array.from(document.querySelectorAll('.split-member-cb:checked')).map(cb => cb.value);
+
+      if (!amount || amount <= 0) return showToast('Please enter a valid amount.');
+      if (splitBetween.length === 0) return showToast('Select at least 1 member to split with.');
+
+      groups[currentCode].expenses.push({
+        paidBy,
+        amount,
+        description,
+        splitBetween,
+        createdAt: new Date().toISOString()
+      });
+      saveToStorage();
+
+      showToast('Bill split successfully!', false);
+      openGroup(currentCode);
     }
 
     function goHome() {
       currentCode = null;
-      window.history.replaceState({}, '', '/');
-      document.getElementById('groupView').classList.add('hidden');
-      document.getElementById('homeBtn').classList.add('hidden');
-      document.getElementById('landingView').classList.remove('hidden');
+      renderSavedGroups();
+      showScreen('screen1');
     }
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('code')) {
-      loadGroup(params.get('code'));
-    }
+    renderDraftMembers();
+    renderSavedGroups();
   </script>
 </body>
 </html>

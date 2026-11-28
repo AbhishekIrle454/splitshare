@@ -28,6 +28,7 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// Create a new group
 app.post('/api/groups', async (req, res) => {
   const { name, members } = req.body;
   if (!name || !Array.isArray(members) || members.length < 2) {
@@ -67,6 +68,40 @@ app.post('/api/groups', async (req, res) => {
   }
 });
 
+// Add an extra member to an existing group while splitting
+app.post('/api/groups/:code/members', async (req, res) => {
+  const code = req.params.code.trim().toUpperCase();
+  const name = (req.body.name || '').trim();
+  if (!name) {
+    return res.status(400).json({ error: 'Please enter a valid member name.' });
+  }
+
+  try {
+    const groupRes = await pool.query('SELECT id FROM groups WHERE group_code = $1', [code]);
+    if (groupRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Group not found.' });
+    }
+    const groupId = groupRes.rows[0].id;
+
+    const existing = await pool.query(
+      'SELECT id, name FROM members WHERE group_id = $1 AND LOWER(name) = LOWER($2)',
+      [groupId, name]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(400).json({ error: 'Member already exists in this group.' });
+    }
+
+    const insertRes = await pool.query(
+      'INSERT INTO members (group_id, name) VALUES ($1, $2) RETURNING id, name',
+      [groupId, name]
+    );
+    res.status(201).json(insertRes.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Fetch group details, members, expenses, and net settlements
 app.get('/api/groups/:code', async (req, res) => {
   const code = req.params.code.trim().toUpperCase();
   try {
@@ -128,6 +163,7 @@ app.get('/api/groups/:code', async (req, res) => {
   }
 });
 
+// Add a new split expense
 app.post('/api/groups/:code/expenses', async (req, res) => {
   const code = req.params.code.trim().toUpperCase();
   const { paid_by, description, amount, split_between } = req.body;
@@ -180,6 +216,7 @@ app.post('/api/groups/:code/expenses', async (req, res) => {
   }
 });
 
+// Delete an expense
 app.delete('/api/expenses/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM expenses WHERE id = $1', [req.params.id]);
@@ -218,5 +255,5 @@ function calculateSettlements(memberBalances) {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
